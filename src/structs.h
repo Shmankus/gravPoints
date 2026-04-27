@@ -34,6 +34,6 @@ constexpr int width = 1920;
 constexpr int height = 1080;
 }; // namespace screenspace
 
-const int NUM_POINTS = 1000;
+const int NUM_POINTS = 600;
 
 #endif // STRUCTS_H
