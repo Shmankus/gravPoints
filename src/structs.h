@@ -25,6 +25,8 @@ struct Point {
 
   float potential = 0.0f; // For future use, to track gravitational potential
   float kinetic = 0.0f;   // For future use, to track kinetic energy
+
+  float energyLossFactor = 0.10f;
 };
 
 namespace screenspace {
@@ -32,6 +34,6 @@ constexpr int width = 1920;
 constexpr int height = 1080;
 }; // namespace screenspace
 
-const int NUM_POINTS = 2;
+const int NUM_POINTS = 1000;
 
 #endif // STRUCTS_H

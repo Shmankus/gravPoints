@@ -11,6 +11,7 @@
 std::mutex pointsMutex;
 std::atomic<bool> running(true);
 
+
 constexpr float kGravityStrength = 100.0f;
 constexpr float kSofteningSquared = 1.0f;
 
@@ -31,7 +32,7 @@ bool isColliding(Point *a, Point *b) {
 
 void resolveCollision(Point &a, Point &b) {
 
-  float energyLossFactor = 0.99f; // 10% energy loss on collision
+
 
   float dx = b.x - a.x;
   float dy = b.y - a.y;
@@ -93,12 +94,12 @@ void resolveCollision(Point &a, Point &b) {
   float impulseY = impulse * normalY;
 
   if (a.moveable) {
-    a.xVel -= impulseX * inverseMassA * energyLossFactor;
-    a.yVel -= impulseY * inverseMassA * energyLossFactor;
+    a.xVel -= impulseX * inverseMassA * a.energyLossFactor;
+    a.yVel -= impulseY * inverseMassA * a.energyLossFactor;
   }
   if (b.moveable) {
-    b.xVel += impulseX * inverseMassB * energyLossFactor;
-    b.yVel += impulseY * inverseMassB * energyLossFactor;
+    b.xVel += impulseX * inverseMassB * a.energyLossFactor;
+    b.yVel += impulseY * inverseMassB * a.energyLossFactor;
   }
 
   a.collided = true;
@@ -108,18 +109,18 @@ void resolveCollision(Point &a, Point &b) {
 void handleWallCollision(Point &point) {
   if (point.x - point.radius < 0.0f) {
     point.x = point.radius;
-    point.xVel = std::abs(point.xVel);
+    point.xVel = std::abs(point.xVel) * point.energyLossFactor;
   } else if (point.x + point.radius > screenspace::width) {
     point.x = screenspace::width - point.radius;
-    point.xVel = -std::abs(point.xVel);
+    point.xVel = -std::abs(point.xVel) * point.energyLossFactor;
   }
 
   if (point.y - point.radius < 0.0f) {
     point.y = point.radius;
-    point.yVel = std::abs(point.yVel);
+    point.yVel = std::abs(point.yVel) * point.energyLossFactor;
   } else if (point.y + point.radius > screenspace::height) {
     point.y = screenspace::height - point.radius;
-    point.yVel = -std::abs(point.yVel);
+    point.yVel = -std::abs(point.yVel) * point.energyLossFactor;
   }
 }
 
@@ -234,53 +235,83 @@ void generateMovingPoints(Point *points, int numPoints, Renderer *renderer) {
 }
 
 int main(int argc, char *argv[]) {
+
+
+std::srand(time(0));
   QApplication app(argc, argv);
 
   Renderer window;
 
   Point points[NUM_POINTS];
 
-  for (int i = 0; i < NUM_POINTS; ++i) {
-    points[i] = Point{.x = float(std::rand() % screenspace::width),
-                      .y = float(std::rand() % screenspace::height),
-                      .z = 0,
-                      .gravity = 0.0f,
-                      .xVel = 0.0f,
-                      .yVel = 0.0f,
-                      .mass = std::rand() / float(RAND_MAX) * 0.5f +
-                              0.00001f, // Mass between 0.00001 and 0.5
-                      .radius = std::rand() / float(RAND_MAX) * 5.0f +
-                                1.0f, // Radius between 1 and 6
-                      .collided = false,
-                      .destroyed = false,
-                      .moveable = true};
+  // for (int i = 0; i < NUM_POINTS; ++i) {
+  //  points[i] = Point{.x       = float(std::rand() % screenspace::width),
+  //                 .y       = float(std::rand() % screenspace::height),
+  //                 .z       = 0,
+  //                 .gravity = 0.0f,
+  //                 .xVel    = 0.0f,
+  //                 .yVel    = 0.0f,
+  //                 .mass    = std::rand() / float(RAND_MAX) * 0.5f + 0.00001f,
+  //                 .radius  = std::rand() / float(RAND_MAX) * 5.0f + 1.0f};
+  // }
+
+
+
+  //cluster 1
+    for (int i = 0; i < NUM_POINTS/2; ++i) {
+   points[i] = Point{.x       = float(std::rand() % screenspace::width/3),
+                  .y       = float(std::rand() % screenspace::height/3),
+                  .z       = 0,
+                  .gravity = 0.0f,
+                  .xVel    = 0.0f,
+                  .yVel    = 0.0f,
+                  .mass    = std::rand() / float(RAND_MAX) * 0.5f + 0.00001f,
+                  .radius  = std::rand() / float(RAND_MAX) * 5.0f + 1.0f,
+                  .moveable = false
+                  };
   }
 
-    points[0] = Point{
-        .x = screenspace::width / 2,
-        .y = screenspace::height / 2,
-        .z = 0,
-        .gravity = 10.0, // Strong attraction for the first point
-        .xVel = 0.0f,
-        .yVel = 0.0f,
-        .mass = 0.5f,
-        .radius = 10.0f, // Larger radius for the central point
-        .destroyed = false,
-        .moveable = true // The central point is immovable
-    };
 
-    points[1] = Point{
-        .x = screenspace::width / 2 + 200,
-        .y = screenspace::height / 2,
-        .z = 0,
-        .gravity = 1.0, // Normal attraction for the second point
-        .xVel = 0.0f,
-        .yVel = 0.5f,
-        .mass = 0.00001f,
-        .radius = 5.0f, // Smaller radius for the second point
-        .destroyed = false,
-        .moveable = true // The second point is moveable
-    };
+  //cluster 2
+    for (int i = NUM_POINTS/2; i < NUM_POINTS; ++i) {
+   points[i] = Point{.x       = float(std::rand() % screenspace::width/3) + screenspace::width/2,
+                  .y       = float(std::rand() % screenspace::height/3 ) + screenspace::height/2,
+                  .z       = 0,
+                  .gravity = 0.0f,
+                  .xVel    = 0.0f,
+                  .yVel    = 0.0f,
+                  .mass    = std::rand() / float(RAND_MAX) * 0.5f + 0.00001f,
+                  .radius  = std::rand() / float(RAND_MAX) * 5.0f + 1.0f,
+                  .moveable = false
+                  };
+  }
+
+
+    // points[0] = Point{
+    //     .x = screenspace::width / 2,
+    //     .y = screenspace::height / 2,
+    //     .z = 0,
+    //     .gravity = 10.0, // Strong attraction for the first point
+    //     .xVel = 0.0f,
+    //     .yVel = 0.0f,
+    //     .mass = 0.5f,
+    //     .radius = 10.0f, // Larger radius for the central point
+    //     .destroyed = false,
+    //     .moveable = true // The central point is immovable
+    // };
+
+    // points[1] = Point{
+    //     .x = screenspace::width / 2 + 200,
+    //     .y = screenspace::height / 2,
+    //     .z = 0,
+    //     .gravity = 1.0, // Normal attraction for the second point
+    //     .xVel = 0.0f,
+    //     .yVel = 0.5f,
+    //     .mass = 0.00001f,
+    //     .radius = 5.0f, // Smaller radius for the second point
+    //     .destroyed = false,
+    //     .moveable = true // The second point is moveable
+    // };
 
 
 
